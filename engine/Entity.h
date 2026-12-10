@@ -1,28 +1,17 @@
 #pragma once
 
-#include <array>
-#include <tuple>
-
-// An entity can have any component it is templated with,
-// but does not have these installed by default.
-// This is a base class for all entities in the ECS system.
+#include <cstddef>
+#include <cstdint>
+#include <limits>
 
 namespace ECSEngine {
+using EntityID = std::uint64_t;
 
-using EntityID = size_t;
+constexpr EntityID kNullEntity = std::numeric_limits<EntityID>::max();
 
-class Entity {
-public:
-    EntityID GetID() const { return mID; }
-
-private:
-    Entity() = default;
-    Entity(EntityID eid, const std::string& name) : mID(eid), mType(name) {}
-    EntityID mID;
-    std::string mType;
-
-    template <typename... T>
-    friend class EntityManager;
-};
-
-}  // namespace ECSEngine
+inline std::size_t EntityIndex(EntityID id) { return static_cast<std::size_t>(id & 0xffffffffu); }
+inline std::uint32_t EntityGeneration(EntityID id) { return static_cast<std::uint32_t>(id >> 32); }
+inline EntityID MakeEntityID(std::size_t index, std::uint32_t generation) {
+    return (static_cast<EntityID>(generation) << 32) | static_cast<EntityID>(index);
+}
+}

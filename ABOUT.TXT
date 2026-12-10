@@ -1,0 +1,245 @@
+STARHOPPER - CMPUT 350 Project 3
+================================
+
+A side-scrolling platformer built on our scene-based ECS engine (engine/) and SFML 3.1.
+A small astronaut crosses three worlds (a meadow, a candy lagoon and a dark lava cave),
+collects gems and hidden stars, finds each level's key and reaches the exit door.
+
+
+1. BUILDING AND RUNNING
+-----------------------
+
+    cmake --preset debug
+    cmake --build build -j
+    cd build && ./platformer/platformer
+
+Assets are copied into build/assets on every build (the copy_assets target). The game
+searches for assets/ in the working directory, its parents and next to the executable; use
+-path to point somewhere else.
+
+Command-line options (all optional):
+    -path DIR      asset directory
+    -level N       start straight in level N (1-3); the main menu is underneath
+    -debug         enable debug keys: F9 finishes the current level instantly
+    -script FILE   replay a test script (see below)
+    -frames N      quit after N frames (smoke test)
+
+Test script lines are "<frame> <command> [argument]" with the commands press <Key>,
+release <Key>, tap <Key>, shot <file.png> (screenshot) and quit. We used these scripts to
+test every scene without a person at the keyboard (see section 7).
+Setting STARHOPPER_DUMP_ATLAS=<file.png> saves the packed sprite sheet.
+
+Engine unit tests: ./engine/ECSTest (prints "All engine tests passed").
+
+Tested on Ubuntu 22.04 (WSL2/WSLg) with g++ 11.4 (full build and play). Every source file
+also compiles with g++ 9.5 -std=c++2a -Wall -Wextra -Wpedantic with no warnings, to match
+the lab's g++ 9.4.
+
+
+2. THE GAME
+-----------
+
+Controls
+    Move          A / D or Left / Right
+    Jump          Space, W, Up or Z (hold for a higher jump; release early for a short hop)
+    Pause         Esc or P (the game also pauses when the window loses focus)
+    Menus         Up/Down or W/S to choose, Enter/Space to select, Esc to go back
+
+Goal: each level has a golden key. The key opens lock blocks and the exit door. Walk into
+the open door to finish the level. Each level also hides 3 stars (9 in total), and the
+final screen gives a rank based on how many you found. You have 3 hearts per level.
+Enemies and spikes cost a heart, and falling into water, lava or a pit costs a heart and
+sends you back to the last checkpoint. With no hearts left you get the Game Over screen
+(retry the level or go back to the menu).
+
+Scoring: gem 10, big gem 50, star 250, key 100, glow crystal 25, stomped enemy 75-100,
+heart at full health 50.
+
+Levels (about 1.5 - 2.5 minutes each for a first play, more to find every star)
+    1  Sunny Meadow   slimes, a snail, a mouse, a fly and a bee; spiky slimes, spikes and a
+                      moving saw; a spring, one-way platforms and a lock wall
+    2  Candy Lagoon   water with leaping fish, bees, flies and mice, springs, a moving saw
+                      and a key hidden underground
+    3  Echo Caverns   dark cave: your lantern drains over 80 seconds. Light torches
+                      (checkpoints) and collect glow crystals to refill it. Lava pits,
+                      a saw blade and a long lock wall.
+
+Scenes: Main menu (animated meadow), How to Play (overlay), Game, Pause (overlay),
+Level Complete (overlay), Game Over (overlay), Victory (fireworks and results board).
+
+
+3. REQUIREMENT CHECKLIST (where to look)
+----------------------------------------
+
+Scenes (Scene.h)                   SceneView interface; ECSScene owns its own EntityManager,
+                                   SystemManager, WindowManager and ShaderManager.
+ECSEngine.h                        window size/name, initial scenes, runs the top scene(s),
+                                   final display; MakeScene/AddScene/PopScene; EngineView.h
+                                   is the API systems see.
+System API (SystemManager.h)       Run(EngineView*, SceneView*), GetName(); run in order.
+ShaderManager                      RegisterShader(path, name), GetShader(name).
+SpriteManager                      every texture is packed into one 2048x2048 sprite sheet
+                                   (RegisterTexture(path, rect), GetSprite, GetTexture;
+                                   mRowMinY / mRowMaxY / mColMinX shelf packing).
+SpriteComponent / SpriteSystem     layer, shader and animation; parallax; one vertex array
+                                   per (layer, shader, blend) batch; no display() call.
+Particles                          ParticleComponent.h, ParticleSystem.h (dust, sparkles,
+                                   splashes, fireworks, panel sparkles).
+>= 3 scenes                        7 scenes (section 2).
+>= 2 shaders on subsets            shimmer (gems, stars, keys), liquid (water/lava surface
+                                   and body, custom vertex shader), flash (player while
+                                   invulnerable), lantern (darkness overlay in level 3).
+>= 3 parallax layers               far / mid / near hills (0.1, 0.3, 0.55) plus the sky.
+Animated sprites                   player (idle, walk, jump, hurt), every enemy, flags,
+                                   torches, water and lava surfaces.
+Bonus: scene rects + scissor       WindowManager::SetSceneRect takes 0..1 ratios; overlay
+                                   scenes (pause, how-to-play, level complete, game over) are
+                                   real scenes drawn into a sub-rectangle with viewport +
+                                   scissor. Their sparkle particles spawn outside the panel
+                                   and are visibly clipped at its border. All window / scene
+                                   / world conversions are in WindowManager.
+
+
+4. ENGINE IMPLEMENTATION NOTES (engine/)
+----------------------------------------
+
+Ownership and resource lifetimes (also documented in each header)
+  * ECSEngine owns the window (shared_ptr<sf::RenderWindow>), the SpriteManager,
+    SoundManager, FontManager, InputManager and the scene stack. The engine outlives every
+    scene, so systems may keep EngineView* / manager references for their whole life.
+  * A scene owns its WindowManager, ShaderManager, EntityManager and SystemManager. Member
+    order makes systems be destroyed before the entities and shaders they refer to. The
+    engine destroys all scenes before its own managers.
+  * sf::Shader* from ShaderManager::GetShader and sf::Texture& from SpriteManager::GetTexture
+    stay valid until their manager is destroyed. GetShader returns nullptr if shaders are
+    unavailable or failed to load; SpriteComponent treats nullptr as "no shader".
+  * Component references (GetComponent / AddComponent) stay valid until that component or
+    its entity is removed: storage is a std::deque<std::optional<T>>, so adding components
+    to other entities never moves existing ones.
+  * Entity IDs are 64-bit: slot index (low 32 bits) + generation (high 32 bits). A stale ID
+    of a removed entity is never mistaken for a new entity in the same slot (IsAlive,
+    TryGetComponent return false / nullptr).
+  * RemoveEntity is deferred: entities are flushed at the end of the scene's frame, so
+    systems can remove entities while iterating.
+  * SpriteID is an index into the sprite sheet; IDs never change. SpriteManager keeps the CPU
+    images until the first GetTexture() upload (then ClearImageCache() frees them). Sprites
+    registered later mark the sheet dirty and it is re-uploaded on the next GetTexture().
+  * FontManager::GetFont returns a pointer that is valid while the engine exists (sf::Text
+    keeps a pointer to its font).
+  * SoundManager owns all buffers and a pool of 16 sf::Sound voices; PlaySound never
+    allocates per call.
+
+Engine loop (ECSEngine::Run): poll events into the InputManager -> optional frame hook ->
+for the visible scenes from the bottom up, DoOneFrame (systems run in insertion order) and
+an optional backdrop shade -> screenshot -> window.display() -> apply deferred
+AddScene / PopScene -> frame limit. dt is clamped to 1/30 s so a stalled frame cannot
+tunnel through walls.
+
+Scene stack rules: a scene marked Transparent shows the scenes below it. A scene marked
+PausesBelow (the default) pauses the scenes below it: they still run their systems whose
+RunsWhilePaused() returns true (the drawing systems), so the frozen game stays visible
+behind a pause menu. Scene time (GetTime) does not advance while paused, so shader
+animations freeze too. PopScene / AddScene are deferred to the end of the frame.
+
+SpriteSystem: gathers visible sprites, culls them against the visible world rect of their
+layer, stable-sorts by (layer, shader, additive) and draws each run with ONE
+sf::VertexArray (Triangles) using the sprite sheet texture. Each layer has a parallax
+factor (its view centre is camera * factor) or is screen-space (HUD, sky, darkness). Views
+are pixel-snapped to avoid shimmering seams. Supports rotation, flipping, tint, additive
+blending and frame animation (frames, frameTime, loop; PlayAnimation keeps the current
+frame if the same clip is requested again).
+
+SpriteManager: shelf packing. mRowMinY is the top of the current shelf, mRowMaxY the
+bottom of the tallest sprite on it and mColMinX the next free x. Every sprite gets a 2px
+padding whose border pixels are copied outwards (edge extrusion), so linear filtering and
+sub-pixel positions never bleed in neighbouring sprites. Sprite 0 is a white 8x8 square
+used for rectangles. Identical (path, rect) requests return the same SpriteID. Colour
+keying (SetColorKey) turns the black background of the background sheet transparent.
+
+ShaderManager: RegisterShader("shaders/liquid", "liquid") loads liquid.frag and, if
+present, liquid.vert. SetStandardUniforms(time) sets uTime and uTexture each frame (only
+for shaders whose source mentions them, so SFML prints no warnings).
+
+Collision: the TileMapComponent (one per level) holds solid and one-way tiles. Movement
+is resolved per axis against the tiles using the previous position (no tunnelling at our
+speeds; one-way platforms only block from above). Entity-vs-entity overlaps are reported
+as a contact list on entities with reportContacts; the game reacts to them.
+
+Other engine pieces: InputManager (IsDown / WasPressed / WasReleased plus simulated input
+for test scripts), CameraSystem (dead zone, smoothing, world bounds, screen shake),
+GravitySystem, MovementSystem, TextSystem (world or screen-space text), ParticleSystem
+(emitters, ageing, colour/size interpolation, drag, gravity), MathUtil.h (Point2D, Rect,
+Clamp/Lerp/Approach, seeded Random).
+
+
+5. GAME IMPLEMENTATION NOTES (platformer/)
+------------------------------------------
+
+  main.cpp          options, asset path search, test-script hook
+  Game.h            component list, layer table (draw order + parallax), GameSession
+  GameComponents.h  game-only components (Player, Enemy, Pickup, Hazard, Spring, Checkpoint,
+                    Door, Lock, Light, Sign, Fade, Menu, ...)
+  Assets.*          registers every sprite / sound / font once at start-up; themes
+  Level.*           level file loader and level builder (entities + tile map + background)
+  GameSystems.*     game flow, player physics, enemies, interactions, effects, lantern, HUD,
+                    menus
+  Scenes.*          scene factories and the transitions between them
+
+Game system order in the game scene: GameFlow, Player, Enemy, Gravity, Movement,
+Collision, Interaction, Particle, Effects, Camera, Lantern, Hud, Sprite, Text.
+
+Player feel: acceleration-based running, variable jump height (releasing jump cuts the
+upward speed), coyote time (0.1 s), jump buffering (0.12 s), stronger gravity when falling,
+stomp bounce.
+
+Auto-tiling: solid terrain picks one of 16 tiles from which of its four sides are exposed
+(TerrainSet::Solid), so every edge gets the sheet's outline and the inside is seamless.
+
+Lantern (level 3): a full-screen darkness sprite uses the lantern shader. Up to 24 lights
+(the player, torches, lit checkpoint torches, gems, crystals and the door) are sorted by distance and passed as a
+uniform array; the radius of the player's light shrinks as the lantern drains.
+
+Level file format (assets/levels/levelN.txt): header lines "key: value" (name, theme 0-2,
+intro, "sign N: text"), '#' comments, then "map:" followed by the rows. Legend:
+    #  terrain            =  one-way platform   X  brick          L  lock block
+    P  player start       D  exit door          C  checkpoint     k  key
+    g  gem                G  big gem            *  star           h  heart
+    c  glow crystal       t  torch              d  decoration     1-9 sign
+    ~  liquid surface     w  liquid body        ^  spikes         j  spring
+    s  slime  x spiky slime  n snail  m mouse  f fly  b bee  F fish  o saw  O moving saw
+The levels were designed as sections and checked with a small reachability script
+(jump height / distance limits) that confirmed the key, the door and all stars can be
+reached, and that the door cannot be reached without the key.
+
+
+6. ASSETS AND LICENCES
+----------------------
+
+  * Sprite sheets and sounds: provided with the assignment starter code (they appear to
+    be from Kenney's CC0 asset packs).
+  * Fonts: DejaVu Sans and DejaVu Sans Bold (Bitstream Vera licence; see
+    assets/fonts/LICENSE.txt).
+  * Shaders (assets/shaders) and levels (assets/levels): written for this project.
+
+
+7. TESTING
+----------
+
+  * engine/EngineTest.cpp unit tests (entities, generations, deferred removal, systems,
+    rects, tile map, input).
+  * Scripted play-throughs on WSL with screenshots of every scene: menu, level starts,
+    walking/jumping, pause overlay, game over and retry, level complete, the full 3-level
+    run to the victory screen (with -debug F9), signs, water/lava shaders and the lantern.
+  * Warning-free builds with g++ 11 and a g++ 9.5 syntax check of all sources.
+
+
+8. TEAM CONTRIBUTIONS AND AI USAGE
+--------------------------------
+I, Jayden Lewis, writing this am the only team member.
+I used the following prompts for AI:
+
+1. "Please look through the code and explain what tools
+I would need to complete this assignment without giving me the solution."
+2. "Generate tests for the code that aligns with the assigment requirements
+so I can test against it."
+3. "Generate ABOUT.TXT"

@@ -1,37 +1,30 @@
 #pragma once
 
-#include <bitset>
-#include <unordered_map>
-
 #include "MathUtil.h"
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/Texture.hpp>
 
 namespace ECSEngine {
-
-// This is a top-left location of an entity all other stored locations are relative to this
-// location. This means that moving this single location will move anything else which is relative
-// to the location such as:
-// - sprite bounding boxes
-// - collision bounding boxes
 struct LocationComponent {
+    LocationComponent(Point2D location = {}) : loc(location), prevLoc(location) {}
+
+    void Teleport(const Point2D& location) {
+        loc = location;
+        prevLoc = location;
+    }
+
     Point2D loc;
+    Point2D prevLoc;
 };
 
 struct MovementComponent {
-    Point2D velocity;  // Velocity in pixels per second
+    MovementComponent(Point2D v = {}) : velocity(v) {}
+    Point2D velocity;
 };
 
 struct GravityComponent {
-    GravityComponent(Point2D acceleration, int disabledTimer = 0)
-        : acceleration(acceleration), disabledTimer(disabledTimer) {}
-    Point2D acceleration;  // Acceleration in pixels per second squared
-    int disabledTimer;
+    GravityComponent(Point2D acceleration = {0.f, 2200.f}, float maxFallSpeed = 1100.f)
+        : acceleration(acceleration), maxFallSpeed(maxFallSpeed) {}
+    Point2D acceleration;
+    float maxFallSpeed;
+    float scale = 1.f;
 };
-
-// location for respawning
-struct RespawnComponent {
-    Point2D loc;
-};
-
-}  // namespace ECSEngine
+}

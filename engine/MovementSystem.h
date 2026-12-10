@@ -1,7 +1,13 @@
 #pragma once
 
-namespace ECSEngine {
+#include <string>
 
+#include "EngineView.h"
+#include "LocationComponent.h"
+#include "Scene.h"
+#include "SystemManager.h"
+
+namespace ECSEngine {
 template <typename... Components>
 class MovementSystem : public System<Components...> {
 public:
@@ -10,7 +16,15 @@ public:
         return name;
     }
 
-    tSystemReturn Run(EngineView<Components...>* engine) override { return kContinue; }
+    tSystemReturn Run(EngineView<Components...>* engine,
+                      SceneView<Components...>* scene) override {
+        const float dt = engine->GetDeltaTime();
+        scene->GetEntityManager().template ForEach<LocationComponent, MovementComponent>(
+            [dt](EntityID, LocationComponent& location, MovementComponent& move) {
+                location.prevLoc = location.loc;
+                location.loc += move.velocity * dt;
+            });
+        return kContinue;
+    }
 };
-
-}  // namespace ECSEngine
+}

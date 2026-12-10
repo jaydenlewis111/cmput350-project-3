@@ -23,36 +23,37 @@ endif()
 
 set(ECS_ENGINE_FILES
     ECSEngine.h
+    EngineView.h
+    Scene.h
     Entity.h
     MathUtil.h
-    Keyboard.h
 )
 
 set(ECS_COMPONENT_FILES
     Component.h
     CameraComponent.h
     CollisionComponent.h
-    InputComponent.h
     LocationComponent.h
-    ScoreComponent.h
-    SpawnComponent.h
+    ParticleComponent.h
     SpriteComponent.h
+    TextComponent.h
 )
 
 set(ECS_SYSTEM_FILES
     CameraSystem.h
-    ScoreSystem.h
-    SpriteSystem.h
     CollisionSystem.h
-    CollisionLateSystem.h
-    SpawnSystem.h
-    MovementSystem.h
     GravitySystem.h
-    InputSystem.h
+    MovementSystem.h
+    ParticleSystem.h
+    SpriteSystem.h
+    TextSystem.h
 )
 
 set(ECS_MANAGER_FILES
     EntityManager.h
+    FontManager.h FontManager.cpp
+    InputManager.h
+    ShaderManager.h ShaderManager.cpp
     SoundManager.h SoundManager.cpp
     SpriteManager.h SpriteManager.cpp
     SystemManager.h
@@ -73,8 +74,8 @@ source_group("Managers" FILES ${ECS_MANAGER_FILES})
 
 add_executable(ECSTest EngineTest.cpp)
 
-target_include_directories(ECS INTERFACE ${CMAKE_CURRENT_SOURCE_DIR})
-target_compile_features(ECS PRIVATE cxx_std_20)
+target_include_directories(ECS PUBLIC ${CMAKE_CURRENT_SOURCE_DIR})
+target_compile_features(ECS PUBLIC cxx_std_20)
 target_compile_features(ECSTest PRIVATE cxx_std_20)
 
 target_link_libraries(ECS PUBLIC SFML::Graphics SFML::Audio)

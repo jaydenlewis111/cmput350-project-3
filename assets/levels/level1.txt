@@ -1,0 +1,29 @@
+# Starhopper level file (see ABOUT.TXT for the format)
+# Legend: # terrain  = one-way platform  X brick  L lock block (opened by the key)
+#         P player   D exit door  C checkpoint (flag / torch)  k key  g gem  G big gem
+#         * star     h heart  c glow crystal  t torch  d decoration  1-9 sign
+#         ~ liquid surface  w liquid  ^ spikes  j spring
+#         s slime  x spiky slime  n snail  m mouse  f fly  b bee  F fish  o saw  O moving saw
+name: Sunny Meadow
+theme: 0
+intro: Find the golden key and reach the exit door!
+sign 1: Move with A / D or the arrow keys
+sign 2: Press SPACE to jump - hold it to jump higher!
+sign 3: Water costs a heart - jump over it!
+sign 4: Stomp enemies from above... but never touch spiky ones!
+sign 5: Springs launch you sky-high. Grab the key up there!
+map:
+                                                                                                                                ##
+                                                                                                                                ##
+                                                                                                                                ##
+                                                                                                                    *           ##
+                                                           *                                                       ===          ##
+                                                          ===                                                  k                LL
+                                                       g                         ggg                    =========               LL                              *
+                              g g                     ===                                                                       LL           g g g         b   ===
+                   ggg       g   g                 g                            #####        f                                  LL         =======
+              g g  ###                            ===                         #########                                     g   LL                          ===
+ P   1  d   2     d###     3           s   d   4       s     s     d n   C  d########## ^^^  g g       5  j            x   g g  LL C    x           O             h  D
+#############################~~~#################################################################  #########################################~~~#########################
+#############################www#################################################################  #########################################www#########################
+#############################www#################################################################  #########################################www#########################

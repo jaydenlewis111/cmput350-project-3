@@ -1,0 +1,28 @@
+# Starhopper level file (see ABOUT.TXT for the format)
+# Legend: # terrain  = one-way platform  X brick  L lock block (opened by the key)
+#         P player   D exit door  C checkpoint (flag / torch)  k key  g gem  G big gem
+#         * star     h heart  c glow crystal  t torch  d decoration  1-9 sign
+#         ~ liquid surface  w liquid  ^ spikes  j spring
+#         s slime  x spiky slime  n snail  m mouse  f fly  b bee  F fish  o saw  O moving saw
+name: Echo Caverns
+theme: 2
+intro: It is dark down here. Keep your lantern burning!
+sign 1: Your lantern fades: light torches and grab crystals!
+sign 2: Ride the spring up to the key
+map:
+####################################################################################################################################################
+####################################################################################################################################################
+##                                                                                                                  LL
+##                                                                                                                  LL
+##                                                                                                                  LL
+##                                                                                                   *              LL
+##                                                                            *                     ===             LL               *
+##                                          g g  g g                 c                         t k                  LL              ===
+##                                     t       c       C         f        g g         ======  #####                 LL                       c
+##                                    ####  ===  ===  ####         ===       ===                                    LL
+##        c            g g            ####            ####     g                 g                                  LL          b
+##       =====                    ########            ####     ===      ===                                         LL
+##P 1 t        d   s     t     s  ########            #### t                         2  j     g g g   x     o       LL C   m      jt       m     D
+##########~~~#############################~~~~~~~~~~~~#######~~~~~~~~~~~~~~~~~~~~###########################################~~~#######~~~###########
+##########www#############################wwwwwwwwwwww#######wwwwwwwwwwwwwwwwwwww###########################################www#######www###########
+##########www#############################wwwwwwwwwwww#######wwwwwwwwwwwwwwwwwwww###########################################www#######www###########

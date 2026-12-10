@@ -1,34 +1,31 @@
 #pragma once
 
-#include <unordered_map>
-
 #include "Entity.h"
-#include "LocationComponent.h"
 #include "MathUtil.h"
-#include "SpriteComponent.h"
-#include "SystemManager.h"
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/Texture.hpp>
 
 namespace ECSEngine {
-
 struct CameraComponent {
-    Point2D position;  // [world coordinates] position in world coordinates
-    float worldUnitsPerPixel;
-    Rect hardExclusion;  // [screen coordinates] Area where the camera is not allowed to go
-                         // (negative of this rect)
-    Rect softExclusion;  // [screen coordinates] Area where the camera is allowed to go (but will
-                         // scroll out)
-    float speed;
-};
+    EntityID target = kNullEntity;
+    Point2D targetOffset;
+    Point2D position;
+    Point2D deadZone{0.f, 0.f};
+    float followSpeed = 6.f;
+    float worldUnitsPerPixel = 1.f;
+    Rect bounds;
+    bool snapNextFrame = true;
 
-struct CameraFollower {
-    EntityID entityID;  // The entity that this camera follows
+    float CurrentShake() const {
+        return shakeDuration > 0.f ? shakeMagnitude * shakeTime / shakeDuration : 0.f;
+    }
+    void Shake(float magnitude, float duration) {
+        if (magnitude >= CurrentShake()) {
+            shakeMagnitude = magnitude;
+            shakeDuration = duration;
+            shakeTime = duration;
+        }
+    }
+    float shakeMagnitude = 0.f;
+    float shakeDuration = 0.f;
+    float shakeTime = 0.f;
 };
-
-struct CameraShake {
-    int frameLimit;
-    Point2D offset;
-};
-
-}  // namespace ECSEngine
+}

@@ -1,0 +1,29 @@
+# Starhopper level file (see ABOUT.TXT for the format)
+# Legend: # terrain  = one-way platform  X brick  L lock block (opened by the key)
+#         P player   D exit door  C checkpoint (flag / torch)  k key  g gem  G big gem
+#         * star     h heart  c glow crystal  t torch  d decoration  1-9 sign
+#         ~ liquid surface  w liquid  ^ spikes  j spring
+#         s slime  x spiky slime  n snail  m mouse  f fly  b bee  F fish  o saw  O moving saw
+name: Candy Lagoon
+theme: 1
+intro: Hungry fish leap from the lagoon. The key is hidden underground!
+sign 1: Fish leap out of the water - time your jumps!
+sign 2: Climb the platforms or ride the spring
+sign 3: Psst... the key is in the cave below!
+map:
+                                                                                                                      ##
+                                                                                                                      ##
+                                                                                                                      LL
+                                                    *                                                                 LL
+                                                   ===                                                                LL                    *
+                                                                      *  f                                            LL            f
+                                b                               g     g g     g g               b                     LL                   ===
+                                         g g g    m  j   C                       d       3         g g g              LL C        ^^       x    O   D
+                                      ######################   ===   ===   ===   ###########  ###########  ###################  ######   #############
+                                 ===  ######################                     ##########                ###################  ######   #############
+         g g g g                      ######################                     ##########  g g g         ###################  ######   #############
+        =======               ===     ######################                     ##########                ###################  ######   #############
+ P  1 d             d g g   2      j  ######################                     ##########      n  k    j ###################  ######   #############
+#######~~~~~~~~~############################################~~~~~~~~~~~~~~~~~~~~~#############################################  ######   #############
+#######wwFwwwFww############################################wwwFwwwwwwFwwwwwFwwww#############################################  ######   #############
+#######wwwwwwwww############################################wwwwwwwwwwwwwwwwwwwww#############################################  ######   #############
